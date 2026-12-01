@@ -33,13 +33,14 @@ jobs:
 
             # Clone if first deploy
             if [ ! -d "v0-tripura-sundari-mandir/.git" ]; then
-              git clone git@github-jeki:jeki01/v0-tripura-sundari-mandir.git v0-tripura-sundari-mandir
+              git clone https://github.com/jeki01/v0-tripura-sundari-mandir.git v0-tripura-sundari-mandir
             fi
 
             cd v0-tripura-sundari-mandir
 
             sudo chown -R jeki:jeki .git || true
 
+            git remote set-url origin https://github.com/jeki01/v0-tripura-sundari-mandir.git
             git fetch --all
             git reset --hard origin/main
 
