@@ -38,8 +38,6 @@ jobs:
 
             cd v0-tripura-sundari-mandir
 
-            sudo chown -R jeki:jeki .git || true
-
             git remote set-url origin https://github.com/jeki01/v0-tripura-sundari-mandir.git
             git fetch --all
             git reset --hard origin/main
@@ -50,8 +48,9 @@ jobs:
             echo "NEXT_PUBLIC_API_URL=${{ secrets.MANDIR_API_URL }}" >> .env
             echo "NEXT_PUBLIC_SITE_URL=https://shreetripurasundari.com" >> .env
 
-            # Install pnpm and deps
-            npm install -g pnpm || true
+            # Install deps (approve sharp build scripts, skip global pnpm — corepack handles it)
+            corepack enable || true
+            pnpm approve-builds sharp || true
             pnpm install
 
             # Build Next.js
