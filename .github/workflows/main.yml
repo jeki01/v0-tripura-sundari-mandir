@@ -1,0 +1,64 @@
+name: Deploy Next.js Frontend to VPS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: jeki
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script: |
+            set -e
+
+            mkdir -p ~/apps
+            cd ~/apps
+
+            mkdir -p ~/.ssh
+            chmod 700 ~/.ssh
+            ssh-keyscan github.com >> ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+
+            # Clone if first deploy
+            if [ ! -d "v0-tripura-sundari-mandir/.git" ]; then
+              git clone git@github-jeki:jeki01/v0-tripura-sundari-mandir.git v0-tripura-sundari-mandir
+            fi
+
+            cd v0-tripura-sundari-mandir
+
+            sudo chown -R jeki:jeki .git || true
+
+            git fetch --all
+            git reset --hard origin/main
+
+            # Write .env
+            echo "API_URL=${{ secrets.MANDIR_API_URL }}" > .env
+            echo "MANDIR_API_KEY=${{ secrets.MANDIR_API_KEY }}" >> .env
+            echo "NEXT_PUBLIC_API_URL=${{ secrets.MANDIR_API_URL }}" >> .env
+            echo "NEXT_PUBLIC_SITE_URL=https://shreetripurasundari.com" >> .env
+
+            # Install pnpm and deps
+            npm install -g pnpm || true
+            pnpm install
+
+            # Build Next.js
+            pnpm build
+
+            # Restart with PM2
+            pm2 restart v0-tripura-sundari-mandir || pm2 start pnpm --name v0-tripura-sundari-mandir -- start
+            pm2 save
+
+            echo "=== v0-tripura-sundari-mandir logs ==="
+            pm2 logs v0-tripura-sundari-mandir --lines 20 --nostream || true
