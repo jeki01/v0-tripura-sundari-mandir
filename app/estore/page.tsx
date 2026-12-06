@@ -19,6 +19,7 @@ interface Product {
   description?: string
   image?: string
   availability?: string
+  visibility?: string
 }
 interface ContactRow {
   label?: string
@@ -28,7 +29,7 @@ interface ContactRow {
 
 export default async function EStorePage() {
   const [p, c] = await Promise.all([fetchContent("estore"), fetchContent("estore-contact")])
-  const products: Product[] = (Array.isArray(p?.items) ? p.items : []).filter((x: Product) => x && x.name)
+  const products: Product[] = (Array.isArray(p?.items) ? p.items : []).filter((x: Product) => x && x.name && (x.visibility || "both") !== "counter")
   const info = c?.items && !Array.isArray(c.items) ? c.items : {}
   const contacts: ContactRow[] = (Array.isArray(info.contacts) ? info.contacts : []).filter((r: ContactRow) => r && (r.value || r.phone))
   const hasContact = !!(contacts.length || info.whatsapp || info.email || info.address || info.timings)
