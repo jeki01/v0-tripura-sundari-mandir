@@ -1,9 +1,11 @@
-import { Building2, HeartHandshake, Landmark, Phone, Smartphone } from "lucide-react"
+import { Building2, HeartHandshake, Landmark, Phone, Search, Smartphone } from "lucide-react"
 import { PageShell, EmptyNote } from "@/components/cms"
 import CmsImage from "@/components/cms-image"
 import CopyButton from "@/components/copy-button"
 import { Lotus } from "@/components/ornaments"
 import UpiPay from "@/components/upi-pay"
+import DonationForm from "@/components/donation-form"
+import DonationSearch from "@/components/donation-search"
 import { extractPhone, fetchContent } from "@/lib/api"
 import { DEFAULT_UPI_ID, DEFAULT_UPI_NAME } from "@/lib/upi"
 
@@ -61,6 +63,27 @@ export default async function DonationPage() {
             <p className="whitespace-pre-line leading-relaxed text-[#3A2A1A]">{info.intro}</p>
           </div>
         )}
+
+        {/* Online payment gateway: card, net banking, UPI, wallets */}
+        <section className="temple-card mx-auto max-w-md overflow-hidden">
+          <h2 className="flex items-center justify-center gap-2 bg-gradient-to-r from-[#8F0000] via-[#B30000] to-[#D95500] px-5 py-3.5 font-display text-lg text-[#FFE27A]">
+            ऑनलाइन दान करें
+          </h2>
+          <div className="p-5">
+            <DonationForm />
+          </div>
+        </section>
+
+        {/* Search donation status */}
+        <section className="temple-card mx-auto max-w-md overflow-hidden">
+          <h2 className="flex items-center justify-center gap-2 bg-gradient-to-r from-[#8F0000] via-[#B30000] to-[#D95500] px-5 py-3.5 font-display text-lg text-[#FFE27A]">
+            <Search size={20} />
+            दान रसीद खोजें
+          </h2>
+          <div className="p-5">
+            <DonationSearch />
+          </div>
+        </section>
 
         {/* Pay directly by UPI: type an amount, the UPI app opens with the temple, the amount and the donation comment filled in */}
         {!accounts.some((a) => (a.upiId || "").toLowerCase() === DEFAULT_UPI_ID.toLowerCase()) && (

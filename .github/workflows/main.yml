@@ -47,6 +47,10 @@ jobs:
             echo "MANDIR_API_KEY=${{ secrets.MANDIR_API_KEY }}" >> .env
             echo "NEXT_PUBLIC_API_URL=${{ secrets.MANDIR_API_URL }}" >> .env
             echo "NEXT_PUBLIC_SITE_URL=https://shreetripurasundari.com" >> .env
+            echo "CASHFREE_APP_ID=${{ secrets.CASHFREE_APP_ID }}" >> .env
+            echo "CASHFREE_SECRET_KEY=${{ secrets.CASHFREE_SECRET_KEY }}" >> .env
+            echo "CASHFREE_ENV=production" >> .env
+            echo "NEXT_PUBLIC_CASHFREE_ENV=production" >> .env
 
             # Install deps (approve sharp build scripts, skip global pnpm — corepack handles it)
             corepack enable || true
