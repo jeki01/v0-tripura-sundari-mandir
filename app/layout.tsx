@@ -3,6 +3,9 @@ import type { Metadata } from "next"
 import { Mukta, Tiro_Devanagari_Hindi, Cinzel } from "next/font/google"
 import Script from "next/script"
 import "./globals.css"
+import { CartProvider } from "@/components/cart-context"
+import CartButton from "@/components/cart-button"
+import CartDrawer from "@/components/cart-drawer"
 
 // Self-hosted at build time (no render-blocking request to Google Fonts)
 const body = Mukta({
@@ -388,7 +391,11 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={`${body.variable} ${hindiDisplay.variable} ${latinDisplay.variable} font-sans antialiased`}>
-        <div className="min-h-screen bg-[#FFF4E6]">{children}</div>
+        <CartProvider>
+          <div className="min-h-screen bg-[#FFF4E6]">{children}</div>
+          <CartButton />
+          <CartDrawer />
+        </CartProvider>
         {/* Analytics loads after the page is interactive so it never competes with content */}
         <Script src="https://www.googletagmanager.com/gtag/js?id=G-SVESPBE80M" strategy="lazyOnload" />
         <Script id="gtag-init" strategy="lazyOnload">
