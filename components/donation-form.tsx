@@ -7,7 +7,8 @@ import html2canvas from "html2canvas-pro"
 import { jsPDF } from "jspdf"
 
 const QUICK_AMOUNTS = [101, 251, 501, 1100, 2100, 5100]
-const IS_PROD = process.env.NEXT_PUBLIC_CASHFREE_ENV === "production"
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://backend.shreetripurasundari.com"
+const MANDIR_API_KEY = process.env.NEXT_PUBLIC_MANDIR_API_KEY || ""
 
 type Status = "idle" | "loading" | "success" | "failed" | "pending"
 
@@ -45,46 +46,44 @@ export default function DonationForm() {
     const params = new URLSearchParams(window.location.search)
     const orderId = params.get("order_id")
     if (orderId) {
-      verifyPayment(orderId)
+      checkPaymentStatus(orderId)
       window.history.replaceState({}, "", window.location.pathname)
     }
   }, [])
 
-  async function verifyPayment(orderId: string, retries = 10) {
+  async function checkPaymentStatus(orderId: string, retries = 10) {
     setStatus("pending")
     for (let i = 0; i < retries; i++) {
       try {
-        const res = await fetch("/api/cashfree/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_id: orderId }),
+        const res = await fetch(`${API_BASE}/donations/check/${orderId}`, {
+          headers: { "X-Api-Key": MANDIR_API_KEY },
         })
         const data = await res.json()
 
-        if (data.success) {
+        if (data.success && data.data) {
+          const d = data.data
           const receiptData: ReceiptData = {
-            order_id: data.order_id,
-            order_amount: data.order_amount,
-            customer_name: data.customer_name,
-            customer_email: data.customer_email,
-            customer_phone: data.customer_phone,
-            payment_method: data.payment_method,
-            created_at: data.created_at,
+            order_id: d.orderId,
+            order_amount: d.amount,
+            customer_name: d.customerName,
+            customer_email: d.customerEmail,
+            customer_phone: d.customerPhone,
+            payment_method: d.paymentMethod || "",
+            created_at: d.paidAt || d.createdAt,
           }
           setReceipt(receiptData)
 
-          if (data.order_status === "PAID") {
+          if (d.status === "PAID") {
             setStatus("success")
             return
           }
 
-          if (["FAILED", "EXPIRED", "CANCELLED", "USER_DROPPED", "VOID"].includes(data.order_status)) {
+          if (["FAILED", "DROPPED", "REFUNDED"].includes(d.status)) {
             setStatus("failed")
             return
           }
         }
 
-        // ACTIVE = still processing — first 3 attempts wait 2s, rest wait 5s
         if (i < retries - 1) {
           await new Promise((r) => setTimeout(r, i < 3 ? 2000 : 5000))
         }
@@ -113,10 +112,16 @@ export default function DonationForm() {
     setStatus("loading")
 
     try {
-      const res = await fetch("/api/cashfree/create-order", {
+      const res = await fetch(`${API_BASE}/donations/create-order`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: numAmount, name: name.trim(), phone: cleanPhone, email: email.trim() }),
+        headers: { "Content-Type": "application/json", "X-Api-Key": MANDIR_API_KEY },
+        body: JSON.stringify({
+          amount: numAmount,
+          name: name.trim(),
+          phone: cleanPhone,
+          email: email.trim(),
+          returnUrl: window.location.origin + "/donation",
+        }),
       })
       const data = await res.json()
 
@@ -126,7 +131,7 @@ export default function DonationForm() {
         return
       }
 
-      const cashfree = await load({ mode: IS_PROD ? "production" : "sandbox" })
+      const cashfree = await load({ mode: data.cf_env === "production" ? "production" : "sandbox" })
       if (!cashfree) {
         setErrorMsg("पेमेंट गेटवे लोड नहीं हो सका। कृपया पुनः प्रयास करें।")
         setStatus("idle")
@@ -157,10 +162,7 @@ export default function DonationForm() {
       container.style.cssText = "position:fixed;left:-9999px;top:0;width:800px;background:#fff;padding:40px;font-family:sans-serif;"
       container.innerHTML = `
         <div style="padding:30px;">
-          <!-- Top accent bar -->
           <div style="height:4px;background:linear-gradient(90deg,#8B0000,#D4A017);border-radius:2px;margin-bottom:30px;"></div>
-
-          <!-- Header -->
           <div style="text-align:center;padding-bottom:20px;margin-bottom:25px;">
             <div style="font-size:11px;color:#8B0000;letter-spacing:2px;margin-bottom:10px;">॥ श्री त्रिपुरासुन्दरी नमः ॥</div>
             <img src="/images/main-logo.png" style="width:70px;height:70px;margin:0 auto 10px;display:block;" />
@@ -169,26 +171,18 @@ export default function DonationForm() {
             <div style="font-size:11px;color:#777;">पंचाल समाज चौदह चोखरा (जिला बाँसवाड़ा, डूंगरपुर, उदयपुर, प्रतापगढ़)</div>
             <div style="font-size:10px;color:#999;margin-top:2px;">ग्राम उम्राई, पंचायत समिति तलवाड़ा, जिला बाँसवाड़ा (राज.) | रजि.नं. देव/उदय/288/दि.23-12-78 | मोबाइल: 9680607101</div>
           </div>
-
-          <!-- Receipt title -->
           <div style="text-align:center;margin-bottom:25px;">
             <div style="font-size:16px;font-weight:bold;color:#333;letter-spacing:1px;text-transform:uppercase;">दान रसीद / Donation Receipt</div>
             <div style="width:60px;height:2px;background:#D4A017;margin:8px auto 0;border-radius:1px;"></div>
           </div>
-
-          <!-- Receipt No & Date -->
           <div style="display:flex;justify-content:space-between;margin-bottom:25px;font-size:12px;color:#555;">
             <div>क्रमांक: <strong style="color:#222;">${receiptNo}</strong></div>
             <div>दिनांक: <strong style="color:#222;">${dateStr}</strong></div>
           </div>
-
-          <!-- Amount -->
           <div style="text-align:center;padding:20px;margin-bottom:25px;background:linear-gradient(135deg,#FFF9F0,#FFF5E6);border-radius:10px;">
             <div style="font-size:11px;color:#8B0000;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">दान राशि / Donation Amount</div>
             <div style="font-size:36px;font-weight:bold;color:#8B0000;">₹${receipt.order_amount.toLocaleString("en-IN")}/-</div>
           </div>
-
-          <!-- Details -->
           <div style="margin-bottom:25px;">
             <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee;">
               <span style="font-size:12px;color:#888;">दानकर्ता का नाम</span>
@@ -211,8 +205,6 @@ export default function DonationForm() {
               <span style="font-size:11px;font-weight:600;color:#222;">${receipt.order_id}</span>
             </div>
           </div>
-
-          <!-- Footer -->
           <div style="padding-top:20px;margin-top:10px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;">
               <div style="font-size:9px;color:#aaa;max-width:60%;line-height:1.5;">
@@ -224,8 +216,6 @@ export default function DonationForm() {
               </div>
             </div>
           </div>
-
-          <!-- Bottom accent bar -->
           <div style="height:4px;background:linear-gradient(90deg,#D4A017,#8B0000);border-radius:2px;margin-top:25px;"></div>
         </div>
       `
@@ -443,7 +433,7 @@ export default function DonationForm() {
         <button
           type="button"
           onClick={() => { setStatus("idle"); setReceipt(null); setAmount(""); setName(""); setPhone(""); setEmail("") }}
-          className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#B30000] to-[#8F0000] px-6 py-2.5 text-sm font-bold text-white hover:brightness-110"
+          className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#B30000] to-[#8F0000] px-6 py-2.5 text-sm font-bold text-white hover:brightness-110"
         >
           पुनः प्रयास करें
         </button>
@@ -463,7 +453,6 @@ export default function DonationForm() {
         <p className="mt-1 text-xs text-[#5A4636]">कार्ड, नेट बैंकिंग, UPI, वॉलेट से भुगतान करें</p>
       </div>
 
-      {/* Amount */}
       <div>
         <label className="mb-1 block text-sm font-medium text-[#5A4636]">राशि (₹) *</label>
         <div className="flex items-center rounded-lg border-2 border-[#C8941A]/60 bg-white px-3 focus-within:border-[#B30000]">
@@ -496,7 +485,6 @@ export default function DonationForm() {
         </div>
       </div>
 
-      {/* Name */}
       <div>
         <label className="mb-1 block text-sm font-medium text-[#5A4636]">नाम *</label>
         <input
@@ -508,7 +496,6 @@ export default function DonationForm() {
         />
       </div>
 
-      {/* Phone */}
       <div>
         <label className="mb-1 block text-sm font-medium text-[#5A4636]">फ़ोन नंबर *</label>
         <input
@@ -521,7 +508,6 @@ export default function DonationForm() {
         />
       </div>
 
-      {/* Email */}
       <div>
         <label className="mb-1 block text-sm font-medium text-[#5A4636]">ईमेल *</label>
         <input
@@ -551,4 +537,3 @@ export default function DonationForm() {
     </form>
   )
 }
-
