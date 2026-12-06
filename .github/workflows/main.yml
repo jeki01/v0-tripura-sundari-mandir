@@ -13,18 +13,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v3
 
-      - name: Debug VPS connectivity
-        run: |
-          echo "Runner IP:"
-          curl -s https://api.ipify.org || true
-          echo ""
-          echo "Ping VPS:"
-          ping -c 3 ${{ secrets.VPS_HOST }} || true
-          echo "Port 22 check:"
-          nc -zv -w 5 ${{ secrets.VPS_HOST }} 22 2>&1 || true
-          echo "Traceroute:"
-          traceroute -m 10 ${{ secrets.VPS_HOST }} 2>&1 || true
-
       - name: Deploy to VPS via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -64,7 +52,7 @@ jobs:
 
             # Install deps (approve sharp build scripts, skip global pnpm — corepack handles it)
             corepack enable || true
-            pnpm approve-builds sharp || true
+            pnpm approve-builds sharp core-js || true
             pnpm install
 
             # Build Next.js
