@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { X, Minus, Plus, Trash2, ShoppingBag, Loader2, CheckCircle2, XCircle, ArrowLeft, ChevronRight } from "lucide-react"
+import { X, Minus, Plus, Trash2, ShoppingBag, Loader2, CheckCircle2, XCircle, ArrowLeft, ChevronRight, CalendarDays } from "lucide-react"
 import { useCart } from "@/components/cart-context"
 import { load } from "@cashfreepayments/cashfree-js"
 import Link from "next/link"
@@ -17,6 +17,7 @@ export default function CartDrawer() {
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [email, setEmail] = useState("")
+  const [serviceDate, setServiceDate] = useState("")
   const [errorMsg, setErrorMsg] = useState("")
   const [orderId, setOrderId] = useState("")
 
@@ -29,6 +30,7 @@ export default function CartDrawer() {
       setName("")
       setPhone("")
       setEmail("")
+      setServiceDate("")
       setErrorMsg("")
     }
   }
@@ -46,6 +48,7 @@ export default function CartDrawer() {
     const cleanPhone = phone.replace(/\D/g, "")
     if (cleanPhone.length < 10) { setErrorMsg("सही फ़ोन नंबर दर्ज करें"); return }
     if (!email.includes("@")) { setErrorMsg("सही ईमेल दर्ज करें"); return }
+    if (!serviceDate) { setErrorMsg("सेवा की तिथि चुनें"); return }
 
     setStep("paying")
 
@@ -58,6 +61,7 @@ export default function CartDrawer() {
           name: name.trim(),
           phone: cleanPhone,
           email: email.trim(),
+          serviceDate,
         }),
       })
       const data = await res.json()
@@ -281,6 +285,20 @@ export default function CartDrawer() {
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={step === "paying"}
                     className="w-full rounded-lg border border-[#C8941A]/30 bg-white px-4 py-3 text-sm text-[#3A2A1A] placeholder:text-[#5A4636]/40 focus:border-[#B30000] focus:outline-none focus:ring-1 focus:ring-[#B30000] disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#5A4636]/70">
+                    <CalendarDays size={13} className="text-[#C25400]" />
+                    सेवा की तिथि चुनें *
+                  </label>
+                  <input
+                    type="date"
+                    value={serviceDate}
+                    onChange={(e) => setServiceDate(e.target.value)}
+                    min={new Date().toISOString().split("T")[0]}
+                    disabled={step === "paying"}
+                    className="w-full rounded-lg border border-[#C8941A]/30 bg-white px-4 py-3 text-sm text-[#3A2A1A] focus:border-[#B30000] focus:outline-none focus:ring-1 focus:ring-[#B30000] disabled:opacity-50"
                   />
                 </div>
               </div>
