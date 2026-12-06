@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { Play, Clock } from "lucide-react"
+import { Play, Heart } from "lucide-react"
 import { ArchEdge, Diya, Lotus, Mandala } from "@/components/ornaments"
 import HeroVideo from "@/components/hero-video"
 import { fetchContent } from "@/lib/api"
@@ -59,11 +59,11 @@ export default async function HeroSection() {
               लाइव दर्शन
             </Link>
             <Link
-              href="#temple-timings"
+              href="/donation"
               className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#FFD700]/70 bg-black/20 px-8 py-3.5 text-base font-semibold text-[#FFE9B8] backdrop-blur-sm transition hover:bg-[#FFD700] hover:text-[#6B0000]"
             >
-              <Clock size={18} />
-              मंदिर समय
+              <Heart size={18} />
+              दान करें
             </Link>
           </div>
 
