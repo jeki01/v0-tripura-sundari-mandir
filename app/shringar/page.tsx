@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Flower2, PhoneCall, ClipboardCheck, CalendarCheck } from "lucide-react"
+import { Flower2, CreditCard, ClipboardCheck, CalendarCheck } from "lucide-react"
 import { PageShell } from "@/components/cms"
 import ShringarBooking from "@/components/shringar-booking"
 import { fetchShringarAvailability } from "@/lib/api"
@@ -8,19 +8,19 @@ export const dynamic = "force-dynamic"
 
 export const metadata = {
   title: "श्रृंगार बुकिंग | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "माँ त्रिपुरा सुंदरी के श्रृंगार की बुकिंग के लिए उपलब्ध तिथियाँ देखें और अनुरोध भेजें।",
+  description: "माँ त्रिपुरा सुंदरी के श्रृंगार की बुकिंग के लिए उपलब्ध तिथियाँ देखें और ₹2,100 भुगतान करें।",
 }
 
 const steps = [
-  { icon: CalendarCheck, title: "तिथि चुनें", text: "कैलेंडर में अगले 6 महीनों की उपलब्ध तिथि चुनें" },
-  { icon: ClipboardCheck, title: "विवरण भरें", text: "नाम और मोबाइल नंबर के साथ अनुरोध भेजें" },
-  { icon: PhoneCall, title: "टीम संपर्क करेगी", text: "मंदिर की टीम आपसे संपर्क करके बुकिंग की पुष्टि करेगी" },
+  { icon: CalendarCheck, title: "तिथि व स्लॉट चुनें", text: "कैलेंडर से तिथि चुनें — प्रतिदिन 2 स्लॉट: प्रातः दर्शन और मध्यान्तर" },
+  { icon: ClipboardCheck, title: "विवरण भरें", text: "नाम, मोबाइल नंबर और ईमेल दर्ज करें" },
+  { icon: CreditCard, title: "₹2,100 भुगतान करें", text: "ऑनलाइन भुगतान करें — बुकिंग तुरंत पुष्ट और रसीद ईमेल पर" },
 ]
 
 export default async function ShringarPage() {
   const initial = await fetchShringarAvailability()
   return (
-    <PageShell heading="श्रृंगार बुकिंग" subtitle="माँ त्रिपुरा सुंदरी के श्रृंगार की सेवा के लिए तिथि चुनें" eyebrow="Shringar Booking">
+    <PageShell heading="श्रृंगार बुकिंग" subtitle="माँ त्रिपुरा सुंदरी के श्रृंगार की सेवा — ₹2,100 भुगतान के साथ बुकिंग करें" eyebrow="Shringar Booking">
       <div className="mx-auto max-w-5xl space-y-12">
         <ol className="grid gap-4 sm:grid-cols-3">
           {steps.map(({ icon: Icon, title, text }, i) => (

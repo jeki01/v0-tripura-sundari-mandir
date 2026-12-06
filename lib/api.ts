@@ -123,7 +123,7 @@ export function formatPrice(price?: string | null): string {
 }
 
 // ---- Shringar booking (public: availability only, never other people's details) ----
-export type ShringarAvailability = { from: string; to: string; unavailable: string[] }
+export type ShringarAvailability = { from: string; to: string; booked: Record<string, string[]> }
 
 export async function fetchShringarAvailability(): Promise<ShringarAvailability | null> {
   try {

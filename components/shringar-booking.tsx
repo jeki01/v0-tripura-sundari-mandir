@@ -1,13 +1,24 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react"
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Loader2, X, Sun, Clock, CreditCard, AlertCircle } from "lucide-react"
+import { load } from "@cashfreepayments/cashfree-js"
 import type { ShringarAvailability } from "@/lib/api"
-import { bookShringar } from "@/app/actions/shringar"
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://backend.shreetripurasundari.com"
+const MANDIR_API_KEY = process.env.NEXT_PUBLIC_MANDIR_API_KEY || ""
 
 const MONTHS = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
 const WEEKDAYS = ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"]
 const WEEKDAYS_LONG = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"]
+
+const SLOTS = {
+  pratah: { label: "प्रातः दर्शन श्रृंगार", icon: Sun, time: "सुबह" },
+  madhyantar: { label: "मध्यान्तर श्रृंगार", icon: Clock, time: "दोपहर" },
+} as const
+type SlotKey = keyof typeof SLOTS
+
+const AMOUNT = 2100
 
 const pad = (n: number) => String(n).padStart(2, "0")
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`
@@ -19,23 +30,24 @@ function longLabel(s: string) {
   return `${d} ${MONTHS[m - 1]} ${y} (${WEEKDAYS_LONG[wd]})`
 }
 
-type Step = "idle" | "form" | "done"
+type Step = "idle" | "slot" | "form" | "paying" | "success" | "failed"
 
-// Visitors only ever see which dates are free. Bookings are reviewed by the temple team in the admin portal.
 export default function ShringarBooking({ initial }: { initial: ShringarAvailability | null }) {
   const [avail, setAvail] = useState<ShringarAvailability | null>(initial)
   const [loadError, setLoadError] = useState(false)
   const [monthIdx, setMonthIdx] = useState(0)
   const [selected, setSelected] = useState("")
+  const [selectedSlot, setSelectedSlot] = useState<SlotKey | "">("")
   const [step, setStep] = useState<Step>("idle")
 
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [email, setEmail] = useState("")
-  const [website, setWebsite] = useState("") // honeypot — humans never see or fill this
+  const [website, setWebsite] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const [bookedDate, setBookedDate] = useState("")
+  const [orderId, setOrderId] = useState("")
+  const [receiptData, setReceiptData] = useState<{ date: string; slot: string; paymentMethod: string; orderId: string; paidAt: string } | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -50,13 +62,10 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
     }
   }, [])
 
-  useEffect(() => {
-    refresh()
-  }, [refresh])
+  useEffect(() => { refresh() }, [refresh])
 
-  const unavailable = useMemo(() => new Set(avail?.unavailable || []), [avail])
+  const booked = useMemo(() => avail?.booked || {}, [avail])
 
-  // The 6 calendar months: current + next 5
   const months = useMemo(() => {
     if (!avail) return []
     const [y, m] = parts(avail.from)
@@ -66,35 +75,51 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
     })
   }, [avail])
 
-  const isOpen = useCallback(
-    (date: string) => !!avail && date > avail.from && date <= avail.to && !unavailable.has(date),
-    [avail, unavailable],
+  const freeSlots = useCallback(
+    (date: string): SlotKey[] => {
+      if (!avail || date <= avail.from || date > avail.to) return []
+      const taken = booked[date] || []
+      return (["pratah", "madhyantar"] as SlotKey[]).filter((s) => !taken.includes(s))
+    },
+    [avail, booked],
   )
+
+  const hasAnyFree = useCallback((date: string) => freeSlots(date).length > 0, [freeSlots])
 
   const openDates = useMemo(() => {
     if (!avail) return []
     const out: string[] = []
     for (const { y, m } of months) {
       const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
-      for (let d = 1; d <= days; d++) if (isOpen(ymd(y, m, d))) out.push(ymd(y, m, d))
+      for (let d = 1; d <= days; d++) if (hasAnyFree(ymd(y, m, d))) out.push(ymd(y, m, d))
     }
     return out
-  }, [months, isOpen])
+  }, [months, hasAnyFree, avail])
 
-  const openForm = (date?: string) => {
+  const openSlotPicker = (date?: string) => {
     setError("")
     if (date) setSelected(date)
+    setSelectedSlot("")
+    setStep("slot")
+  }
+
+  const openForm = (slot: SlotKey) => {
+    setError("")
+    setSelectedSlot(slot)
     setStep("form")
   }
+
   const close = () => {
     if (busy) return
-    setStep("idle")
-    if (step === "done") {
+    if (step === "success") {
       setName("")
       setPhone("")
       setEmail("")
       setSelected("")
+      setSelectedSlot("")
+      setReceiptData(null)
     }
+    setStep("idle")
   }
 
   useEffect(() => {
@@ -109,24 +134,102 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, busy])
 
+  async function pollStatus(oid: string) {
+    for (let i = 0; i < 10; i++) {
+      try {
+        const res = await fetch(`${API_BASE}/shringar/check/${oid}`, {
+          headers: { "X-Api-Key": MANDIR_API_KEY },
+        })
+        const data = await res.json()
+        if (data.success && data.data) {
+          if (data.data.paymentStatus === "PAID") {
+            setReceiptData({
+              date: data.data.date,
+              slot: data.data.slot,
+              paymentMethod: data.data.paymentMethod || "",
+              orderId: data.data.orderId,
+              paidAt: data.data.paidAt,
+            })
+            setStep("success")
+            refresh()
+            return
+          }
+          if (["FAILED", "DROPPED"].includes(data.data.paymentStatus)) {
+            setStep("failed")
+            refresh()
+            return
+          }
+        }
+      } catch {}
+      await new Promise((r) => setTimeout(r, i < 3 ? 2000 : 5000))
+    }
+    setStep("failed")
+  }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
     if (!selected) return setError("कृपया एक उपलब्ध तिथि चुनें")
+    if (!selectedSlot) return setError("कृपया एक स्लॉट चुनें")
     setBusy(true)
-    const result = await bookShringar({ name, phone, email, date: selected, website })
-    setBusy(false)
-    if (result.ok) {
-      setBookedDate(selected)
-      setStep("done")
-      refresh()
-    } else {
-      setError(result.message || "कुछ गड़बड़ हुई, कृपया पुनः प्रयास करें")
-      if (result.conflict) {
-        setSelected("")
-        refresh()
+    setStep("paying")
+
+    try {
+      const res = await fetch(`${API_BASE}/shringar/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Api-Key": MANDIR_API_KEY },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.replace(/\D/g, ""),
+          email: email.trim(),
+          date: selected,
+          slot: selectedSlot,
+          website,
+        }),
+      })
+      const data = await res.json()
+
+      if (!data.success) {
+        setError(data.message || "ऑर्डर बनाने में त्रुटि हुई")
+        setStep("form")
+        setBusy(false)
+        if (res.status === 409) {
+          setSelectedSlot("")
+          refresh()
+        }
+        return
       }
+
+      setOrderId(data.order_id)
+
+      const cashfree = await load({ mode: data.cf_env === "production" ? "production" : "sandbox" })
+      if (!cashfree) {
+        setError("पेमेंट गेटवे लोड नहीं हो सका।")
+        setStep("form")
+        setBusy(false)
+        return
+      }
+
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId: data.payment_session_id,
+        redirectTarget: "_modal",
+      })
+
+      if (checkoutResult.error) {
+        setError(checkoutResult.error.message || "भुगतान में त्रुटि हुई।")
+        setStep("form")
+        setBusy(false)
+        return
+      }
+
+      if (checkoutResult.paymentDetails) {
+        await pollStatus(data.order_id)
+      }
+    } catch {
+      setError("कुछ गलत हो गया। कृपया पुनः प्रयास करें।")
+      setStep("form")
     }
+    setBusy(false)
   }
 
   if (!avail && loadError) {
@@ -148,6 +251,8 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
   const firstWd = new Date(Date.UTC(cur.y, cur.m, 1)).getUTCDay()
   const daysInMonth = new Date(Date.UTC(cur.y, cur.m + 1, 0)).getUTCDate()
   const cells: (number | null)[] = [...Array(firstWd).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
+
+  const receiptNo = orderId ? orderId.replace("shringar_", "SHR-").split("_")[0] + orderId.slice(-6).toUpperCase() : ""
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -207,21 +312,23 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
             {cells.map((d, i) => {
               if (d === null) return <div key={`b${i}`} />
               const date = ymd(cur.y, cur.m, d)
-              const open = isOpen(date)
+              const free = freeSlots(date)
+              const anyFree = free.length > 0
+              const bothFree = free.length === 2
               const picked = selected === date
               const past = date <= avail.from
               return (
                 <button
                   key={date}
                   type="button"
-                  disabled={!open}
-                  onClick={() => (picked ? openForm(date) : setSelected(date))}
-                  aria-label={`${longLabel(date)} — ${open ? "उपलब्ध" : past ? "बीत चुकी तिथि" : "उपलब्ध नहीं"}`}
+                  disabled={!anyFree}
+                  onClick={() => (picked ? openSlotPicker(date) : setSelected(date))}
+                  aria-label={`${longLabel(date)} — ${anyFree ? (bothFree ? "दोनों स्लॉट उपलब्ध" : "1 स्लॉट उपलब्ध") : past ? "बीत चुकी तिथि" : "उपलब्ध नहीं"}`}
                   aria-pressed={picked}
-                  className={`aspect-square rounded-lg border text-sm font-semibold transition sm:rounded-xl sm:text-base ${
+                  className={`relative aspect-square rounded-lg border text-sm font-semibold transition sm:rounded-xl sm:text-base ${
                     picked
                       ? "border-[#B30000] bg-gradient-to-b from-[#B30000] to-[#8F0000] text-white shadow-lg"
-                      : open
+                      : anyFree
                         ? "border-[#E0A100]/70 bg-[#FFF9E8] text-[#6B0000] hover:-translate-y-0.5 hover:bg-[#FFE27A]"
                         : past
                           ? "border-transparent bg-transparent text-[#B8A892]"
@@ -229,6 +336,21 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
                   }`}
                 >
                   {d}
+                  {anyFree && !picked && (
+                    <span className={`absolute bottom-0.5 left-1/2 flex -translate-x-1/2 gap-0.5`}>
+                      {bothFree ? (
+                        <>
+                          <span className="h-1 w-1 rounded-full bg-green-500" />
+                          <span className="h-1 w-1 rounded-full bg-green-500" />
+                        </>
+                      ) : (
+                        <>
+                          <span className="h-1 w-1 rounded-full bg-green-500" />
+                          <span className="h-1 w-1 rounded-full bg-red-400" />
+                        </>
+                      )}
+                    </span>
+                  )}
                 </button>
               )
             })}
@@ -236,32 +358,51 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
 
           <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#5A4636]">
             <li className="flex items-center gap-1.5">
-              <span className="h-4 w-4 rounded border border-[#E0A100]/70 bg-[#FFF9E8]" /> उपलब्ध
+              <span className="flex gap-0.5">
+                <span className="h-3 w-3 rounded border border-[#E0A100]/70 bg-[#FFF9E8]" />
+              </span>
+              उपलब्ध
             </li>
             <li className="flex items-center gap-1.5">
-              <span className="h-4 w-4 rounded bg-[#EFE3D2]" /> उपलब्ध नहीं
+              <span className="flex gap-0.5">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+              </span>
+              दोनों स्लॉट
             </li>
             <li className="flex items-center gap-1.5">
-              <span className="h-4 w-4 rounded bg-[#B30000]" /> आपकी चुनी तिथि
+              <span className="flex gap-0.5">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                <span className="h-2 w-2 rounded-full bg-red-400" />
+              </span>
+              1 स्लॉट
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded bg-[#EFE3D2]" /> बुक
             </li>
           </ul>
         </div>
       </div>
 
+      {/* Price badge + CTA */}
       <div className="mt-6 flex flex-col items-center gap-3">
+        <div className="rounded-full bg-[#FFF4E6] px-4 py-1.5 text-sm font-semibold text-[#8F0000] ring-1 ring-[#E0A100]/50">
+          <CreditCard size={14} className="mr-1 inline -translate-y-px" />
+          श्रृंगार शुल्क: ₹{AMOUNT.toLocaleString("en-IN")}
+        </div>
         <button
           type="button"
-          onClick={() => openForm()}
+          onClick={() => openSlotPicker()}
           disabled={openDates.length === 0}
           className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#FFE27A] to-[#E0A100] px-10 py-3.5 text-lg font-bold text-[#6B0000] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-50"
         >
           <CalendarDays size={20} />
-          {selected ? `${longLabel(selected).split(" (")[0]} के लिए बुकिंग करें` : "बुकिंग करें"}
+          {selected ? `${longLabel(selected).split(" (")[0]} — बुकिंग करें` : "बुकिंग करें"}
         </button>
-        <p className="text-center text-sm text-[#5A4636]">आप अगले 6 महीनों की तिथियाँ देख और बुक कर सकते हैं।</p>
+        <p className="text-center text-sm text-[#5A4636]">प्रतिदिन 2 स्लॉट — प्रातः दर्शन और मध्यान्तर श्रृंगार</p>
       </div>
 
-      {/* Booking dialog */}
+      {/* Dialog */}
       {step !== "idle" && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-4" onClick={close}>
           <div
@@ -272,29 +413,104 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between rounded-t-2xl bg-gradient-to-r from-[#8F0000] via-[#B30000] to-[#D95500] px-5 py-3.5">
-              <h3 className="font-display text-lg text-[#FFE27A]">{step === "done" ? "धन्यवाद" : "श्रृंगार बुकिंग"}</h3>
-              <button type="button" onClick={close} aria-label="बंद करें" className="rounded-full p-1 text-white hover:bg-white/15">
+              <h3 className="font-display text-lg text-[#FFE27A]">
+                {step === "success" ? "बुकिंग सफल" : step === "failed" ? "भुगतान असफल" : step === "slot" ? "स्लॉट चुनें" : "श्रृंगार बुकिंग"}
+              </h3>
+              <button type="button" onClick={close} disabled={busy} aria-label="बंद करें" className="rounded-full p-1 text-white hover:bg-white/15 disabled:opacity-50">
                 <X size={20} />
               </button>
             </div>
 
-            {step === "done" ? (
-              <div className="space-y-4 p-6 text-center">
-                <CheckCircle2 size={56} className="mx-auto text-green-600" />
-                <p className="text-lg font-semibold text-[#6B0000]">आपका बुकिंग अनुरोध प्राप्त हो गया है</p>
-                <p className="rounded-lg bg-[#FFF4E6] py-2 font-semibold text-[#8F0000]">{longLabel(bookedDate)}</p>
-                <p className="leading-relaxed text-[#3A2A1A]">मंदिर की टीम शीघ्र ही आपसे संपर्क करेगी और बुकिंग की पुष्टि करेगी।</p>
-                <p className="font-display text-[#8F0000]">॥ जय श्री माँ त्रिपुरा सुंदरी ॥</p>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="rounded-full bg-gradient-to-b from-[#B30000] to-[#8F0000] px-8 py-2.5 font-semibold text-white shadow hover:brightness-110"
-                >
-                  ठीक है
-                </button>
+            {/* Slot picker */}
+            {step === "slot" && (
+              <div className="space-y-4 p-5 sm:p-6">
+                {selected && (
+                  <div className="rounded-lg bg-[#FFF4E6] px-4 py-2 text-center font-semibold text-[#8F0000]">
+                    {longLabel(selected)}
+                  </div>
+                )}
+                {!selected && (
+                  <div>
+                    <label htmlFor="sb-date-select" className="mb-1 block text-sm font-medium text-[#5A4636]">
+                      तिथि चुनें <span className="text-[#B30000]">*</span>
+                    </label>
+                    <select
+                      id="sb-date-select"
+                      required
+                      value={selected}
+                      onChange={(e) => setSelected(e.target.value)}
+                      className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]"
+                    >
+                      <option value="">— तिथि चुनें —</option>
+                      {months.map((mo) => {
+                        const dates = openDates.filter((d) => d.startsWith(`${mo.y}-${pad(mo.m + 1)}`))
+                        if (!dates.length) return null
+                        return (
+                          <optgroup key={`${mo.y}-${mo.m}`} label={`${MONTHS[mo.m]} ${mo.y}`}>
+                            {dates.map((d) => (
+                              <option key={d} value={d}>{longLabel(d)}</option>
+                            ))}
+                          </optgroup>
+                        )
+                      })}
+                    </select>
+                  </div>
+                )}
+
+                {selected && (
+                  <div className="space-y-3">
+                    <p className="text-center text-sm font-medium text-[#5A4636]">उपलब्ध स्लॉट:</p>
+                    {(["pratah", "madhyantar"] as SlotKey[]).map((s) => {
+                      const free = freeSlots(selected).includes(s)
+                      const info = SLOTS[s]
+                      const Icon = info.icon
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          disabled={!free}
+                          onClick={() => openForm(s)}
+                          className={`flex w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition ${
+                            free
+                              ? "border-[#E0A100]/70 bg-[#FFF9E8] hover:border-[#B30000] hover:bg-[#FFE27A]/30"
+                              : "border-gray-200 bg-gray-50 opacity-60"
+                          }`}
+                        >
+                          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${free ? "bg-gradient-to-br from-[#B30000] to-[#FF6B00] text-[#FFE27A]" : "bg-gray-200 text-gray-400"}`}>
+                            <Icon size={22} />
+                          </span>
+                          <div className="flex-1">
+                            <p className={`font-display text-base ${free ? "text-[#8F0000]" : "text-gray-400"}`}>{info.label}</p>
+                            <p className={`text-xs ${free ? "text-[#5A4636]" : "text-gray-400"}`}>
+                              {free ? `${info.time} — उपलब्ध ✓` : "बुक हो चुका है ✗"}
+                            </p>
+                          </div>
+                          {free && (
+                            <span className="shrink-0 rounded-full bg-[#B30000] px-3 py-1 text-xs font-bold text-white">
+                              ₹{AMOUNT.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
-            ) : (
+            )}
+
+            {/* Booking form */}
+            {(step === "form" || step === "paying") && (
               <form onSubmit={submit} className="space-y-4 p-5 sm:p-6">
+                <div className="flex items-center gap-2 rounded-lg bg-[#FFF4E6] px-3 py-2 text-sm font-semibold text-[#8F0000]">
+                  <CalendarDays size={16} />
+                  {longLabel(selected)} — {selectedSlot && SLOTS[selectedSlot]?.label}
+                </div>
+
+                <div className="rounded-lg bg-gradient-to-r from-[#8F0000] to-[#B30000] p-3 text-center">
+                  <p className="text-xs text-[#FFE9B8]">श्रृंगार शुल्क</p>
+                  <p className="text-2xl font-bold text-white">₹{AMOUNT.toLocaleString("en-IN")}/-</p>
+                </div>
+
                 <div>
                   <label htmlFor="sb-name" className="mb-1 block text-sm font-medium text-[#5A4636]">
                     नाम <span className="text-[#B30000]">*</span>
@@ -307,7 +523,8 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     autoComplete="name"
-                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]"
+                    disabled={busy}
+                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00] disabled:opacity-60"
                   />
                 </div>
                 <div>
@@ -323,12 +540,13 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
                     placeholder="10 अंकों का नंबर"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]"
+                    disabled={busy}
+                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00] disabled:opacity-60"
                   />
                 </div>
                 <div>
                   <label htmlFor="sb-email" className="mb-1 block text-sm font-medium text-[#5A4636]">
-                    ईमेल <span className="text-xs text-[#8A7660]">(वैकल्पिक)</span>
+                    ईमेल <span className="text-xs text-[#8A7660]">(रसीद के लिए)</span>
                   </label>
                   <input
                     id="sb-email"
@@ -336,35 +554,9 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]"
+                    disabled={busy}
+                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00] disabled:opacity-60"
                   />
-                </div>
-                <div>
-                  <label htmlFor="sb-date" className="mb-1 block text-sm font-medium text-[#5A4636]">
-                    उपलब्ध तिथि चुनें <span className="text-[#B30000]">*</span>
-                  </label>
-                  <select
-                    id="sb-date"
-                    required
-                    value={selected}
-                    onChange={(e) => setSelected(e.target.value)}
-                    className="w-full rounded-lg border border-[#C8941A]/50 bg-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]"
-                  >
-                    <option value="">— तिथि चुनें —</option>
-                    {months.map((mo) => {
-                      const dates = openDates.filter((d) => d.startsWith(`${mo.y}-${pad(mo.m + 1)}`))
-                      if (!dates.length) return null
-                      return (
-                        <optgroup key={`${mo.y}-${mo.m}`} label={`${MONTHS[mo.m]} ${mo.y}`}>
-                          {dates.map((d) => (
-                            <option key={d} value={d}>
-                              {longLabel(d)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )
-                    })}
-                  </select>
                 </div>
 
                 {/* honeypot */}
@@ -386,11 +578,100 @@ export default function ShringarBooking({ initial }: { initial: ShringarAvailabi
                   disabled={busy}
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#B30000] to-[#8F0000] py-3 font-semibold text-white shadow transition hover:brightness-110 disabled:opacity-60"
                 >
-                  {busy && <Loader2 size={18} className="animate-spin" />}
-                  {busy ? "भेजा जा रहा है..." : "बुकिंग अनुरोध भेजें"}
+                  {busy ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
+                  {busy ? "भुगतान हो रहा है..." : `₹${AMOUNT.toLocaleString("en-IN")} भुगतान करें`}
                 </button>
-                <p className="text-center text-xs text-[#8A7660]">यह एक अनुरोध है — मंदिर टीम आपसे संपर्क करके पुष्टि करेगी।</p>
+                <p className="text-center text-xs text-[#8A7660]">भुगतान सफल होने पर बुकिंग तुरंत पुष्ट हो जाएगी।</p>
               </form>
+            )}
+
+            {/* Success + Receipt */}
+            {step === "success" && (
+              <div className="space-y-4 p-6">
+                <div className="text-center">
+                  <CheckCircle2 size={56} className="mx-auto text-green-600" />
+                  <p className="mt-3 text-lg font-semibold text-[#6B0000]">श्रृंगार बुकिंग सफल!</p>
+                </div>
+
+                <div className="rounded-xl border border-[#E0A100]/50 bg-[#FFF9E8] p-4">
+                  <p className="mb-3 text-center text-sm font-bold text-[#8F0000]">बुकिंग रसीद</p>
+                  <div className="space-y-2 text-sm">
+                    {receiptNo && (
+                      <div className="flex justify-between border-b border-[#E0A100]/30 pb-1">
+                        <span className="text-[#8A7660]">रसीद संख्या</span>
+                        <span className="font-semibold text-[#3A2A1A]">{receiptNo}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-b border-[#E0A100]/30 pb-1">
+                      <span className="text-[#8A7660]">तिथि</span>
+                      <span className="font-semibold text-[#3A2A1A]">{receiptData ? longLabel(receiptData.date) : longLabel(selected)}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-[#E0A100]/30 pb-1">
+                      <span className="text-[#8A7660]">स्लॉट</span>
+                      <span className="font-semibold text-[#3A2A1A]">{receiptData?.slot ? SLOTS[receiptData.slot as SlotKey]?.label : selectedSlot ? SLOTS[selectedSlot]?.label : ""}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-[#E0A100]/30 pb-1">
+                      <span className="text-[#8A7660]">नाम</span>
+                      <span className="font-semibold text-[#3A2A1A]">{name}</span>
+                    </div>
+                    <div className="flex justify-between border-b border-[#E0A100]/30 pb-1">
+                      <span className="text-[#8A7660]">राशि</span>
+                      <span className="font-bold text-green-700">₹{AMOUNT.toLocaleString("en-IN")}/-</span>
+                    </div>
+                    {receiptData?.paymentMethod && (
+                      <div className="flex justify-between border-b border-[#E0A100]/30 pb-1">
+                        <span className="text-[#8A7660]">भुगतान माध्यम</span>
+                        <span className="font-semibold text-[#3A2A1A]">{receiptData.paymentMethod}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#8A7660]">स्थिति</span>
+                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-700">भुगतान सफल ✓</span>
+                    </div>
+                  </div>
+                </div>
+
+                {email && (
+                  <p className="text-center text-xs text-[#5A4636]">
+                    विस्तृत रसीद आपके ईमेल <b>{email}</b> पर भेज दी गई है।
+                  </p>
+                )}
+
+                <p className="font-display text-center text-[#8F0000]">॥ जय श्री माँ त्रिपुरा सुंदरी ॥</p>
+
+                <button
+                  type="button"
+                  onClick={close}
+                  className="mx-auto flex rounded-full bg-gradient-to-b from-[#B30000] to-[#8F0000] px-8 py-2.5 font-semibold text-white shadow hover:brightness-110"
+                >
+                  ठीक है
+                </button>
+              </div>
+            )}
+
+            {/* Failed */}
+            {step === "failed" && (
+              <div className="space-y-4 p-6 text-center">
+                <AlertCircle size={56} className="mx-auto text-red-500" />
+                <p className="text-lg font-semibold text-red-700">भुगतान असफल रहा</p>
+                <p className="text-sm text-[#5A4636]">आपका भुगतान पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</p>
+                <div className="flex justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => { setError(""); setStep("form"); }}
+                    className="rounded-full bg-gradient-to-b from-[#B30000] to-[#8F0000] px-6 py-2.5 font-semibold text-white shadow hover:brightness-110"
+                  >
+                    पुनः प्रयास करें
+                  </button>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="rounded-full border border-[#C8941A]/50 bg-white px-6 py-2.5 font-semibold text-[#8F0000] hover:bg-[#FFF4E6]"
+                  >
+                    बंद करें
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>
