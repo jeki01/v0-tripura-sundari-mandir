@@ -51,7 +51,7 @@ const nextConfig = {
               "img-src 'self' data: blob: https://i.ytimg.com https://*.vimeocdn.com https://storage.shreetripurasundari.com",
               "frame-src https://www.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://sdk.cashfree.com https://*.cashfree.com",
               "media-src 'self' https: blob:",
-              "connect-src 'self' https://backend.shreetripurasundari.com https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://*.cashfree.com",
+              "connect-src 'self' https://backend.shreetripurasundari.com http://31.97.237.171:10000 https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://*.cashfree.com",
               "object-src 'none'",
               "base-uri 'self'",
             ].join("; "),
