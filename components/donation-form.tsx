@@ -138,10 +138,22 @@ export default function DonationForm() {
         return
       }
 
-      cashfree.checkout({
+      const checkoutResult = await cashfree.checkout({
         paymentSessionId: data.payment_session_id,
-        redirectTarget: "_self",
+        redirectTarget: "_modal",
+        returnUrl: window.location.origin + `/donation?order_id=${data.order_id}`,
       })
+
+      if (checkoutResult.error) {
+        console.error("Cashfree checkout error:", checkoutResult.error)
+        setErrorMsg(checkoutResult.error.message || "भुगतान में त्रुटि हुई। कृपया पुनः प्रयास करें।")
+        setStatus("idle")
+        return
+      }
+
+      if (checkoutResult.paymentDetails) {
+        checkPaymentStatus(data.order_id)
+      }
     } catch (err) {
       console.error("Donation form error:", err)
       setErrorMsg("कुछ गलत हो गया। कृपया पुनः प्रयास करें।")
