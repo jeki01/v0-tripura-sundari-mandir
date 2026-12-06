@@ -44,6 +44,7 @@ function useDarshanLike() {
 
   return { liked, count, toggle }
 }
+import NityaSamarpan from "@/components/nitya-samarpan"
 import { makePoster } from "@/lib/darshan-poster"
 import { downloadImage, fileNameFor, loadFile, openPlain, saveFile } from "@/lib/darshan-files"
 import { toProxyImgUrl } from "@/lib/proxy-img"
@@ -374,6 +375,11 @@ export default function DarshanGallery({ darshan, initialDate }: { darshan: Dars
           <p role="status" aria-live="polite" className="mt-3 min-h-[1.25rem] text-center text-sm text-[#8F0000]">
             {note}
           </p>
+
+          {/* नित्य समर्पण button */}
+          <div className="mt-2 text-center">
+            <NityaSamarpan />
+          </div>
         </>
       ) : (
         <div className="temple-card mx-auto max-w-xl px-6 py-10 text-center">
