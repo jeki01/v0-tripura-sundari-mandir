@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Flower2, CreditCard, ClipboardCheck, CalendarCheck } from "lucide-react"
 import { PageShell } from "@/components/cms"
 import ShringarBooking from "@/components/shringar-booking"
+import ShringarStatus from "@/components/shringar-status"
 import { fetchShringarAvailability } from "@/lib/api"
 
 export const dynamic = "force-dynamic"
@@ -45,6 +46,8 @@ export default async function ShringarPage() {
         </ol>
 
         <ShringarBooking initial={initial} />
+
+        <ShringarStatus />
 
         <p className="mx-auto flex max-w-3xl items-start gap-3 rounded-xl border border-[#E0A100]/50 bg-[#FFF9E8] px-5 py-4 text-sm leading-relaxed text-[#5A4636]">
           <Flower2 size={22} className="mt-0.5 shrink-0 text-[#B30000]" />
