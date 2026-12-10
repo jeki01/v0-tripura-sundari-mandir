@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
 import { Check, Download, HeartHandshake, Share2 } from "lucide-react"
+import NityaSamarpan from "@/components/nitya-samarpan"
 import { hindiDateLine, shareMessage } from "@/lib/darshan"
 import { downloadImage, fileNameFor } from "@/lib/darshan-files"
 
@@ -58,13 +58,16 @@ export default function DarshanSingleActions({ src, link, caption, closing }: { 
           {done === "copied" ? "लिंक कॉपी हुआ" : "शेयर"}
         </button>
       </div>
-      <Link
-        href="/donation"
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#C8941A] to-[#FFD700] px-3 py-2 text-sm font-semibold text-[#5C2A0A] shadow-sm transition hover:brightness-105 active:scale-95"
-      >
-        <HeartHandshake size={18} />
-        🙏 नित्य समर्पण करें
-      </Link>
+      <NityaSamarpan renderTrigger={(open) => (
+        <button
+          type="button"
+          onClick={open}
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#C8941A] to-[#FFD700] px-3 py-2 text-sm font-semibold text-[#5C2A0A] shadow-sm transition hover:brightness-105 active:scale-95"
+        >
+          <HeartHandshake size={18} />
+          🙏 नित्य समर्पण करें
+        </button>
+      )} />
     </div>
   )
 }

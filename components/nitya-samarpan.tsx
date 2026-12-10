@@ -18,7 +18,7 @@ const QUICK_AMOUNTS = [11, 51, 101, 251, 501, 1100]
 
 type Step = "options" | "form" | "paying" | "success" | "failed"
 
-export default function NityaSamarpan() {
+export default function NityaSamarpan({ renderTrigger }: { renderTrigger?: (open: () => void) => React.ReactNode } = {}) {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<Step>("options")
   const [selectedSeva, setSelectedSeva] = useState("")
@@ -151,14 +151,16 @@ export default function NityaSamarpan() {
   return (
     <>
       {/* Trigger button */}
-      <button
-        onClick={() => setOpen(true)}
-        className="group mt-5 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#8F0000] via-[#B30000] to-[#D95500] px-6 py-3 text-sm font-bold text-white shadow-[0_4px_16px_-4px_rgba(143,0,0,0.5)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-4px_rgba(143,0,0,0.6)] sm:text-base"
-      >
-        <Heart size={18} className="fill-[#FFD700] text-[#FFD700] transition-transform group-hover:scale-110" />
-        नित्य समर्पण
-        <ChevronRight size={16} className="text-[#FFE9B8]" />
-      </button>
+      {renderTrigger ? renderTrigger(() => setOpen(true)) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="group mt-5 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#8F0000] via-[#B30000] to-[#D95500] px-6 py-3 text-sm font-bold text-white shadow-[0_4px_16px_-4px_rgba(143,0,0,0.5)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-4px_rgba(143,0,0,0.6)] sm:text-base"
+        >
+          <Heart size={18} className="fill-[#FFD700] text-[#FFD700] transition-transform group-hover:scale-110" />
+          नित्य समर्पण
+          <ChevronRight size={16} className="text-[#FFE9B8]" />
+        </button>
+      )}
 
       {/* Modal */}
       {open && (
