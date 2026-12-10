@@ -1,12 +1,34 @@
+import type { Metadata } from "next"
 import { ChevronDown } from "lucide-react"
 import { PageShell, EmptyNote } from "@/components/cms"
+import BreadcrumbJsonLd from "@/components/breadcrumb-jsonld"
 import { fetchContent } from "@/lib/api"
 
 export const dynamic = "force-dynamic"
 
-export const metadata = {
-  title: "सामान्य प्रश्न (FAQ) | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "श्री त्रिपुरा सुंदरी मंदिर दर्शन, समय और सुविधाओं से जुड़े अक्सर पूछे जाने वाले प्रश्न।",
+export const metadata: Metadata = {
+  title: "सामान्य प्रश्न (FAQ) | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "श्री त्रिपुरा सुंदरी मंदिर दर्शन, समय, सुविधाओं और कैसे पहुँचें से जुड़े अक्सर पूछे जाने वाले प्रश्न।",
+  alternates: { canonical: "/faq" },
+  openGraph: {
+    title: "सामान्य प्रश्न — FAQ | Tripura Sundari Mandir",
+    description: "मंदिर दर्शन, समय, सुविधाओं और यात्रा से जुड़े प्रश्नों के उत्तर।",
+    url: "https://shreetripurasundari.com/faq",
+  },
+}
+
+function FaqJsonLd({ items }: { items: { question: string; answer: string }[] }) {
+  if (!items.length) return null
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((f) => ({
+      "@type": "Question",
+      name: f.question,
+      acceptedAnswer: { "@type": "Answer", text: f.answer },
+    })),
+  }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
 }
 
 export default async function FaqPage() {
@@ -14,6 +36,8 @@ export default async function FaqPage() {
   const items: any[] = Array.isArray(c?.items) ? c.items : []
   return (
     <PageShell heading={c?.title || "सामान्य प्रश्न (FAQ)"} subtitle="दर्शन, समय और सुविधाओं से जुड़े आपके प्रश्न" eyebrow="FAQ">
+      <BreadcrumbJsonLd crumbs={[{ name: "सामान्य प्रश्न", path: "/faq" }]} />
+      <FaqJsonLd items={items.filter((f: any) => f.question && f.answer)} />
       {items.length === 0 ? (
         <EmptyNote />
       ) : (

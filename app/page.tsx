@@ -67,12 +67,35 @@ const divineImages = [
   },
 ]
 
+const NAV_ITEMS = [
+  { name: "दान करें", url: "https://shreetripurasundari.com/donation" },
+  { name: "संपर्क", url: "https://shreetripurasundari.com/contact" },
+  { name: "मंदिर परिचय", url: "https://shreetripurasundari.com/about" },
+  { name: "इतिहास", url: "https://shreetripurasundari.com/history" },
+  { name: "कैसे पहुँचें", url: "https://shreetripurasundari.com/how-to-reach" },
+  { name: "कार्यक्रम", url: "https://shreetripurasundari.com/events" },
+  { name: "आरती एवं स्तुति", url: "https://shreetripurasundari.com/aarti-stuti" },
+  { name: "ई-स्टोर", url: "https://shreetripurasundari.com/estore" },
+  { name: "FAQ", url: "https://shreetripurasundari.com/faq" },
+]
+
+function SiteNavJsonLd() {
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "SiteNavigationElement",
+    name: NAV_ITEMS.map((n) => n.name),
+    url: NAV_ITEMS.map((n) => n.url),
+  }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+}
+
 export default async function HomePage() {
   const socialLinks = await fetchSocialLinks()
   return (
     <div className="min-h-screen bg-[#FFF4E6]">
       <ScrollProgress />
       <Header />
+      <SiteNavJsonLd />
       <main role="main">
         <HeroSection />
         <QuickLinksSection />

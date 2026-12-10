@@ -5,9 +5,14 @@ import { fetchAartiItems } from "@/lib/aarti"
 export const revalidate = 60
 
 export const metadata = {
-  title: "आरती एवं स्तुति | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "माँ त्रिपुरा सुंदरी की आरती, मंत्र, साधना, स्तोत्र एवं भक्ति — वीडियो और लेख।",
+  title: "आरती एवं स्तुति | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "माँ त्रिपुरा सुंदरी की आरती, मंत्र, साधना, स्तोत्र एवं भक्ति — वीडियो और लेख। तारताई माता आरती।",
   alternates: { canonical: "/aarti-stuti" },
+  openGraph: {
+    title: "आरती एवं स्तुति — Tripura Sundari Aarti & Stuti",
+    description: "माँ त्रिपुरा सुंदरी (तारताई माता) की आरती, मंत्र, साधना और स्तोत्र — वीडियो और लेख।",
+    url: "https://shreetripurasundari.com/aarti-stuti",
+  },
 }
 
 export default async function AartiStutiPage() {

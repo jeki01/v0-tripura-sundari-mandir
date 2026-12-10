@@ -1,14 +1,22 @@
+import type { Metadata } from "next"
 import { Phone } from "lucide-react"
 import { PageShell, EmptyNote } from "@/components/cms"
+import BreadcrumbJsonLd from "@/components/breadcrumb-jsonld"
 import ContactSection from "@/components/contact-us"
 import { Lotus } from "@/components/ornaments"
 import { extractPhone, fetchContent, fetchSocialLinks } from "@/lib/api"
 
 export const dynamic = "force-dynamic"
 
-export const metadata = {
-  title: "संपर्क | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "मंदिर ट्रस्ट मंडल, धर्मशाला, श्रृंगार बुकिंग और दान से जुड़े संपर्क विवरण।",
+export const metadata: Metadata = {
+  title: "संपर्क करें — Contact | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "श्री त्रिपुरा सुंदरी मंदिर ट्रस्ट से संपर्क करें — फ़ोन, ईमेल, पता। धर्मशाला बुकिंग, श्रृंगार बुकिंग और दान संबंधी जानकारी।",
+  alternates: { canonical: "/contact" },
+  openGraph: {
+    title: "संपर्क करें — Contact Tripura Sundari Mandir",
+    description: "मंदिर ट्रस्ट, धर्मशाला, श्रृंगार बुकिंग और दान से जुड़े संपर्क विवरण। फ़ोन, ईमेल और पता।",
+    url: "https://shreetripurasundari.com/contact",
+  },
 }
 
 interface ContactRow {
@@ -28,6 +36,7 @@ export default async function ContactPage() {
 
   return (
     <PageShell heading={c?.title || "संपर्क"} subtitle="मंदिर ट्रस्ट, धर्मशाला, श्रृंगार बुकिंग और अन्य सेवाओं के लिए" eyebrow="Contact">
+      <BreadcrumbJsonLd crumbs={[{ name: "संपर्क", path: "/contact" }]} />
       {cards.length === 0 ? (
         <EmptyNote text="संपर्क विवरण जल्द ही उपलब्ध होंगे।" />
       ) : (

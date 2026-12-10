@@ -1,5 +1,7 @@
+import type { Metadata } from "next"
 import { Building2, HeartHandshake, Landmark, Phone, Search, Smartphone } from "lucide-react"
 import { PageShell, EmptyNote } from "@/components/cms"
+import BreadcrumbJsonLd from "@/components/breadcrumb-jsonld"
 import CmsImage from "@/components/cms-image"
 import CopyButton from "@/components/copy-button"
 import { Lotus } from "@/components/ornaments"
@@ -11,9 +13,15 @@ import { DEFAULT_UPI_ID, DEFAULT_UPI_NAME } from "@/lib/upi"
 
 export const dynamic = "force-dynamic"
 
-export const metadata = {
-  title: "दान | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "श्री त्रिपुरा सुंदरी मंदिर ट्रस्ट को दान करने के लिए बैंक खाता, UPI और संपर्क विवरण।",
+export const metadata: Metadata = {
+  title: "दान करें — Donate | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "श्री त्रिपुरा सुंदरी मंदिर ट्रस्ट को ऑनलाइन दान करें — बैंक खाता, UPI और कैशफ्री पेमेंट। नित्य समर्पण, आरती, हार, प्रसाद और श्रृंगार सेवा।",
+  alternates: { canonical: "/donation" },
+  openGraph: {
+    title: "दान करें — Donate to Tripura Sundari Mandir",
+    description: "माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा को ऑनलाइन दान करें। बैंक, UPI और कैशफ्री से सुरक्षित भुगतान।",
+    url: "https://shreetripurasundari.com/donation",
+  },
 }
 
 interface Account {
@@ -56,6 +64,7 @@ export default async function DonationPage() {
 
   return (
     <PageShell heading={d?.title || "दान"} subtitle="माँ त्रिपुरा सुंदरी की सेवा में आपका सहयोग" eyebrow="Donation">
+      <BreadcrumbJsonLd crumbs={[{ name: "दान", path: "/donation" }]} />
       <div className="mx-auto max-w-5xl space-y-12">
         {info.intro && (
           <div className="temple-card mx-auto max-w-3xl px-6 py-6 text-center">

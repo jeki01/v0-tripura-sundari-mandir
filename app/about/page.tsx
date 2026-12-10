@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic"
 export const metadata = {
   title: "मंदिर परिचय | श्री त्रिपुरा सुंदरी मंदिर, बांसवाड़ा",
   description: "श्री त्रिपुरा सुंदरी मंदिर (तारताई माता), बांसवाड़ा - स्थान, महत्व, प्रबंधन और सुविधाओं की जानकारी।",
+  alternates: { canonical: "/about" },
+  openGraph: {
+    title: "मंदिर परिचय — About Tripura Sundari Mandir Banswara",
+    description: "तारताई माता / माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा — 51 शक्तिपीठों में से एक। इतिहास, स्थान और महत्व।",
+    url: "https://shreetripurasundari.com/about",
+  },
 }
 
 // Content is managed from the admin portal (superadmin → Mandir → "मंदिर परिचय") and stored in the DB.

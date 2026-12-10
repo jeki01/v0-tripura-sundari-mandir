@@ -9,8 +9,14 @@ import AddToCartButton from "@/components/add-to-cart-button"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "ई-स्टोर | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "श्री त्रिपुरा सुंदरी मंदिर ई-स्टोर - पूजा सामग्री, प्रसाद और स्मृति उत्पाद।",
+  title: "ई-स्टोर — E-Store | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "श्री त्रिपुरा सुंदरी मंदिर ई-स्टोर — ऑनलाइन पूजा सामग्री, प्रसाद और स्मृति उत्पाद मँगाएँ।",
+  alternates: { canonical: "/estore" },
+  openGraph: {
+    title: "ई-स्टोर — Tripura Sundari Mandir E-Store",
+    description: "ऑनलाइन पूजा सामग्री, प्रसाद और स्मृति उत्पाद — माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा।",
+    url: "https://shreetripurasundari.com/estore",
+  },
 }
 
 interface Product {

@@ -7,8 +7,14 @@ import { fetchContent, extractPhone } from "@/lib/api"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "कार्यक्रम | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "श्री त्रिपुरा सुंदरी मंदिर एवं पंचाल समाज के आगामी और बीते कार्यक्रम।",
+  title: "कार्यक्रम — Events | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "श्री त्रिपुरा सुंदरी मंदिर एवं पंचाल समाज 14 चोखरा के आगामी और बीते कार्यक्रम, उत्सव और मेले।",
+  alternates: { canonical: "/events" },
+  openGraph: {
+    title: "कार्यक्रम — Events at Tripura Sundari Mandir",
+    description: "मंदिर और पंचाल समाज के कार्यक्रम, उत्सव और मेले की जानकारी।",
+    url: "https://shreetripurasundari.com/events",
+  },
 }
 
 interface EventItem {

@@ -7,8 +7,14 @@ import { fetchShringarAvailability } from "@/lib/api"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "श्रृंगार बुकिंग | श्री त्रिपुरा सुंदरी मंदिर",
-  description: "माँ त्रिपुरा सुंदरी के श्रृंगार की बुकिंग के लिए उपलब्ध तिथियाँ देखें और ₹2,100 भुगतान करें।",
+  title: "श्रृंगार बुकिंग — Shringar Booking | श्री त्रिपुरा सुंदरी मंदिर",
+  description: "माँ त्रिपुरा सुंदरी के श्रृंगार की ऑनलाइन बुकिंग — उपलब्ध तिथि चुनें, ₹2,100 भुगतान करें, रसीद पाएँ।",
+  alternates: { canonical: "/shringar" },
+  openGraph: {
+    title: "श्रृंगार बुकिंग — Shringar Booking",
+    description: "माँ त्रिपुरा सुंदरी मंदिर में ऑनलाइन श्रृंगार बुकिंग। तिथि चुनें और भुगतान करें।",
+    url: "https://shreetripurasundari.com/shringar",
+  },
 }
 
 const steps = [
