@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import LocationContactSection from "@/components/location-contact-section"
 import Header from "@/components/header"
 import Footer from "@/components/footer"
@@ -5,6 +6,13 @@ import NavigationHandler from "@/components/navigation-handler"
 import ScrollProgress from "@/components/scroll-progress"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+
+export const metadata: Metadata = {
+  title: "मंदिर कैसे पहुँचें — How to Reach Tripura Sundari Mandir Banswara",
+  description:
+    "माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा कैसे पहुँचें — रेल, बस, हवाई और सड़क मार्ग की पूरी जानकारी। नजदीकी रेलवे स्टेशन, बस स्टैंड और एयरपोर्ट।",
+  alternates: { canonical: "/how-to-reach" },
+}
 
 export default function ContactUsPage() {
   return (

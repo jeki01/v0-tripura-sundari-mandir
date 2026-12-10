@@ -33,59 +33,26 @@ export const metadata: Metadata = {
   description:
     "Official digital platform of Tripura Sundari Mandir, one of the Shakti Peeths in Banswara, Rajasthan. Get live darshan, temple history, how to reach, and Panchal Samaj 14 Chokhra matrimonial and cultural updates.",
   keywords: [
-    // Primary Temple Keywords
-    "Tripura Sundari Mandir Banswara",
-    "Tartai Mata",
-    "Shakti Peeth in Banswara",
+    "Shree Tripura Sundari Mandir",
+    "Mandir Shree Tripura Sundari",
+    "Tripura Sundari Banswara",
+    "Tripura Mandir Banswara",
+    "Tartai Mata Mandir",
+    "Tartaimata Mandir",
+    "Panchal Samaj Ki Kuldevi",
+    "Lohar Samaj Ki Kuldevi",
+    "Banswara Ka Sabse Bada Mandir",
+    "Shakti Peeth Banswara",
     "Tripura Sundari Live Darshan",
     "Tripura Sundari Mandir History",
-    "Tripura Sundari Photos",
     "How to Reach Tripura Sundari Mandir",
-    "Tripura Sundari Puja Timings",
     "Shaktipeeth Rajasthan",
-    "Mandir in Rajasthan",
-    "Tartai Mata Temple",
-    "Tripura Mata Darshan",
-    "Tripura Sundari Temple Events",
-    "Tripura Mandir Map",
-    "Tripura Sundari Bhajan",
-
-    // Panchal Samaj Keywords
     "Panchal Samaj 14 Chokhra",
     "Panchal Samaj Matrimony",
-    "Panchal Samaj Digital Platform",
-    "Panchal Samaj Parichay Patrika",
-    "Panchal Samaj Cultural Events",
-    "Panchal Vivah Melas",
-    "Panchal Youth Community",
-
-    // Location & Regional Keywords
     "Banswara Temple",
-    "Rajasthan temples",
-    "Vagad region temples",
-    "Mahi river temples",
-    "Religious tourism Rajasthan",
-    "Temple facilities Banswara",
-    "Umrai village temple",
-    "Talwara Banswara",
-
-    // Service Keywords
-    "Online pujas",
-    "Temple booking online",
-    "Live temple darshan",
-    "Virtual temple visit",
-    "Temple donations online",
-    "Shringar booking",
-    "Temple aarti timings",
-    "Religious ceremonies",
-
-    // Community Keywords
-    "14 Chokhra community",
-    "Panchal community services",
-    "Traditional community organization",
-    "Community matrimonial services",
-    "Cultural heritage preservation",
-    "Community digital initiatives",
+    "Rajasthan Famous Temple",
+    "Tripura Sundari Photos",
+    "Tripura Sundari Puja Timings",
   ].join(", "),
   authors: [
     { name: "Jeki Panchal", url: "https://shreetripurasundari.com" },
@@ -101,11 +68,6 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://shreetripurasundari.com"),
   alternates: {
     canonical: "/",
-    languages: {
-      "hi-IN": "/hi",
-      "en-US": "/en",
-      "gu-IN": "/gu", // Added Gujarati for regional audience
-    },
   },
   openGraph: {
     title: "Tripura Sundari Mandir & Panchal Samaj 14 Chokhra | Official Website",
@@ -168,12 +130,7 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    google: "your-google-verification-code",
-    yandex: "your-yandex-verification-code",
-    yahoo: "your-yahoo-verification-code",
-    other: {
-      "msvalidate.01": "your-bing-verification-code",
-    },
+    google: process.env.GOOGLE_SITE_VERIFICATION || "",
   },
   category: "Religion & Spirituality",
   classification: "Temple, Religious Institution, Community Organization, Cultural Heritage",
@@ -205,7 +162,6 @@ export const metadata: Metadata = {
     "msapplication-TileImage": "/images/main-logo.png",
     "theme-color": "#B30000",
   },
-    generator: 'v0.app'
 }
 
 // JSON-LD Schema Markup for SEO
@@ -216,7 +172,16 @@ const jsonLd = {
       "@type": "Temple",
       "@id": "https://shreetripurasundari.com/#temple",
       name: "Shree Tripura Sundari Mandir",
-      alternateName: ["Maa Tripura Sundari Temple", "Tartai Mata Temple", "Tripura Mata Mandir"],
+      alternateName: [
+        "Maa Tripura Sundari Temple",
+        "Tartai Mata Mandir",
+        "Tartaimata Mandir",
+        "Tripura Mandir Banswara",
+        "Mandir Shree Tripura Sundari",
+        "Panchal Samaj Ki Kuldevi Mandir",
+        "Lohar Samaj Ki Kuldevi Mandir",
+        "Banswara Ka Sabse Bada Mandir",
+      ],
       description:
         "One of 51 sacred Shakti Peethas located in Banswara, Rajasthan. Ancient temple dedicated to Goddess Tripura Sundari with 18-armed divine idol. Sacred pilgrimage site with rich cultural heritage.",
       url: "https://shreetripurasundari.com",
@@ -360,17 +325,7 @@ const jsonLd = {
         width: 512,
         height: 512,
       },
-      potentialAction: [
-        {
-          "@type": "SearchAction",
-          target: {
-            "@type": "EntryPoint",
-            urlTemplate: "https://shreetripurasundari.com/search?q={search_term_string}",
-          },
-          "query-input": "required name=search_term_string",
-        },
-      ],
-      inLanguage: ["hi-IN", "en-US", "gu-IN"],
+      inLanguage: ["hi-IN", "en-US"],
     },
   ],
 }

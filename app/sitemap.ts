@@ -1,114 +1,91 @@
 import type { MetadataRoute } from "next"
+import { fetchPublishedBlogs } from "@/lib/api"
+import { fetchDarshan, darshanId } from "@/lib/darshan"
+import { fetchPress } from "@/lib/press"
+import { fetchAartiItems } from "@/lib/aarti"
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://shreetripurasundari.com"
-  const currentDate = new Date().toISOString()
+const BASE = "https://shreetripurasundari.com"
 
-  return [
-    // Homepage
-    {
-      url: baseUrl,
-      lastModified: currentDate,
-      changeFrequency: "daily",
-      priority: 1.0,
-    },
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date().toISOString()
 
-    { url: `${baseUrl}/aarti-stuti`, lastModified: currentDate, changeFrequency: "weekly", priority: 0.8 },
-
-    // Services
-    { url: `${baseUrl}/estore`, lastModified: currentDate, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${baseUrl}/shringar`, lastModified: currentDate, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${baseUrl}/grievance`, lastModified: currentDate, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${baseUrl}/donation`, lastModified: currentDate, changeFrequency: "monthly", priority: 0.7 },
-
-    // Main Temple Sections
-    {
-      url: `${baseUrl}/#about-mandir`,
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/#darshan-live`,
-      lastModified: currentDate,
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/#temple-timings`,
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/#shringar-schedule`,
-      lastModified: currentDate,
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/#temple-history`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/#pujas`,
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-
-    // Panchal Samaj Sections
-    {
-      url: `${baseUrl}/#panchal-samaj`,
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/#services`,
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-
-    // Trust and Management
-    {
-      url: `${baseUrl}/#trust-management`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-
-    // Events and Gallery
-    {
-      url: `${baseUrl}/#events`,
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/#vip-visitors`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-
-    // Contact and Location
-    {
-      url: `${baseUrl}/#contact`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-
-    // External Services
-    {
-      url: "https://matrimony.shreetripurasundari.com/",
-      lastModified: currentDate,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
+  const staticPages: MetadataRoute.Sitemap = [
+    { url: BASE, lastModified: now, changeFrequency: "daily", priority: 1.0 },
+    { url: `${BASE}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/history`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/how-to-reach`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/donation`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE}/aarti-stuti`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE}/estore`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE}/shringar`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE}/events`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE}/festivals`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE}/press-release`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${BASE}/temple-images`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${BASE}/trust-mandal`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE}/vip-visitors-all`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE}/grievance`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${BASE}/about-banswara`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE}/about-rajasthan`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE}/about-panchal-samaj`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
   ]
+
+  // Dynamic routes — fetch from API, silently skip on failure
+  const [darshan, blogs, press, aarti] = await Promise.all([
+    fetchDarshan().catch(() => null),
+    fetchPublishedBlogs().catch(() => []),
+    fetchPress().catch(() => []),
+    fetchAartiItems().catch(() => []),
+  ])
+
+  const dynamicPages: MetadataRoute.Sitemap = []
+
+  if (darshan?.images?.length) {
+    for (const img of darshan.images) {
+      dynamicPages.push({
+        url: `${BASE}/darshan/${darshanId(img)}`,
+        lastModified: now,
+        changeFrequency: "daily",
+        priority: 0.9,
+      })
+    }
+  }
+
+  for (const blog of blogs) {
+    if (blog.slug) {
+      dynamicPages.push({
+        url: `${BASE}/blog/${blog.slug}`,
+        lastModified: blog.updatedAt || now,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      })
+    }
+  }
+
+  for (const item of press) {
+    if (item.id) {
+      dynamicPages.push({
+        url: `${BASE}/press-release/${item.id}`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      })
+    }
+  }
+
+  for (const item of aarti) {
+    if (item.id && item.kind) {
+      dynamicPages.push({
+        url: `${BASE}/aarti-stuti/${item.kind}/${item.id}`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      })
+    }
+  }
+
+  return [...staticPages, ...dynamicPages]
 }

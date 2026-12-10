@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import VipVisitorsSection from "@/components/vip-visitors-section"
 import Header from "@/components/header"
 import Footer from "@/components/footer"
@@ -11,6 +12,13 @@ import RecentVisitsGrid from "@/components/recent-visits-grid"
 import TestimonialSection from "@/components/testimonial-section"
 
 export const dynamic = "force-dynamic"
+
+export const metadata: Metadata = {
+  title: "विशिष्ट अतिथि — VIP Visitors | Tripura Sundari Mandir",
+  description:
+    "माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा के विशिष्ट अतिथियों की सूची — राजनेता, संत, अधिकारी जिन्होंने मंदिर के दर्शन किये।",
+  alternates: { canonical: "/vip-visitors-all" },
+}
 
 function StaticVisitors() {
   return (
