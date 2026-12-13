@@ -75,7 +75,7 @@ const NAV_ITEMS = [
   { name: "कैसे पहुँचें", url: "https://shreetripurasundari.com/how-to-reach" },
   { name: "कार्यक्रम", url: "https://shreetripurasundari.com/events" },
   { name: "आरती एवं स्तुति", url: "https://shreetripurasundari.com/aarti-stuti" },
-  { name: "ई-स्टोर", url: "https://shreetripurasundari.com/estore" },
+  { name: "पूजा एवं अनुष्ठान", url: "https://shreetripurasundari.com/estore" },
   { name: "FAQ", url: "https://shreetripurasundari.com/faq" },
 ]
 

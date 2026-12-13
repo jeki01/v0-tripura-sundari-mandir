@@ -29,7 +29,7 @@ const mediaMenu: MenuItem[] = [
 ]
 
 const serviceMenu: MenuItem[] = [
-  { name: "E-Store", href: "/estore" },
+  { name: "Puja & Rituals", href: "/estore" },
   { name: "Donation", href: "/donation" },
   { name: "Book Shringar", href: "/shringar" },
   { name: "Grievance Redressal", href: "/grievance" },

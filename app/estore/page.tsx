@@ -9,12 +9,12 @@ import AddToCartButton from "@/components/add-to-cart-button"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "ई-स्टोर — E-Store | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
-  description: "श्री त्रिपुरा सुंदरी मंदिर ई-स्टोर — ऑनलाइन पूजा सामग्री, प्रसाद और स्मृति उत्पाद मँगाएँ।",
+  title: "पूजा एवं अनुष्ठान | श्री त्रिपुरा सुंदरी मंदिर बांसवाड़ा",
+  description: "श्री त्रिपुरा सुंदरी मंदिर — ऑनलाइन पूजा, अनुष्ठान, प्रसाद और स्मृति उत्पाद बुक करें।",
   alternates: { canonical: "/estore" },
   openGraph: {
-    title: "ई-स्टोर — Tripura Sundari Mandir E-Store",
-    description: "ऑनलाइन पूजा सामग्री, प्रसाद और स्मृति उत्पाद — माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा।",
+    title: "पूजा एवं अनुष्ठान — Tripura Sundari Mandir",
+    description: "ऑनलाइन पूजा, अनुष्ठान, प्रसाद और स्मृति उत्पाद — माँ त्रिपुरा सुंदरी मंदिर बांसवाड़ा।",
     url: "https://shreetripurasundari.com/estore",
   },
 }
@@ -41,7 +41,7 @@ export default async function EStorePage() {
   const hasContact = !!(contacts.length || info.whatsapp || info.email || info.address || info.timings)
 
   return (
-    <PageShell heading={p?.title || "ई-स्टोर"} subtitle="पूजा सेवाएँ, प्रसाद और मंदिर स्मृति उत्पाद" eyebrow="E-Store">
+    <PageShell heading={p?.title || "पूजा एवं अनुष्ठान"} subtitle="पूजा सेवाएँ, प्रसाद और मंदिर स्मृति उत्पाद" eyebrow="मंदिर पूजा एवं अनुष्ठान">
       <div className="mx-auto max-w-6xl space-y-14">
         {info.intro && (
           <p className="temple-card mx-auto max-w-3xl whitespace-pre-line px-6 py-5 text-center leading-relaxed text-[#3A2A1A]">{info.intro}</p>
@@ -96,7 +96,7 @@ export default async function EStorePage() {
           <section className="temple-card mx-auto max-w-3xl overflow-hidden">
             <h2 className="flex items-center gap-2 bg-gradient-to-r from-[#8F0000] via-[#B30000] to-[#D95500] px-5 py-3.5 font-display text-lg text-[#FFE27A]">
               <ShoppingBag size={20} />
-              ई-स्टोर से संपर्क करें
+              पूजा बुकिंग संपर्क
             </h2>
             <div className="space-y-4 p-5 text-sm text-[#3A2A1A] sm:p-6">
               {contacts.length > 0 && (

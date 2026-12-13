@@ -50,7 +50,7 @@ const quickLinks = [
   { titleHindi: "मीडिया", title: "Media", icon: Radio, href: "/media-handlers" },
   { titleHindi: "सामान्य प्रश्न", title: "FAQ", icon: HelpCircle, href: "/faq" },
   // Services menu
-  { titleHindi: "ई-स्टोर", title: "E-Store", icon: ShoppingBag, href: "/estore" },
+  { titleHindi: "पूजा एवं अनुष्ठान", title: "Puja & Rituals", icon: ShoppingBag, href: "/estore" },
   { titleHindi: "दान", title: "Donation", icon: HandHeart, href: "/donation" },
   { titleHindi: "श्रृंगार बुकिंग", title: "Book Shringar", icon: Flower2, href: "/shringar" },
   { titleHindi: "शिकायत निवारण", title: "Grievance", icon: MessageSquareWarning, href: "/grievance" },
