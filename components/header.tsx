@@ -32,7 +32,7 @@ const serviceMenu: MenuItem[] = [
   { name: "Puja & Rituals", href: "/estore" },
   { name: "Donation", href: "/donation" },
   { name: "Book Shringar", href: "/shringar" },
-  { name: "शिकायत निवारण", href: "/grievance" },
+  { name: "Shikayat & Nivaran", href: "/grievance" },
 ]
 
 const visitorsMenu: MenuItem[] = [
