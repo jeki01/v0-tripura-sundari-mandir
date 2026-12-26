@@ -8,13 +8,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://backend.shreetripur
 const MANDIR_API_KEY = process.env.NEXT_PUBLIC_MANDIR_API_KEY || ""
 
 const SEVA_OPTIONS = [
-  { label: "माताजी की आरती", icon: "🪔", amount: 11 },
-  { label: "माताजी का हार", icon: "💐", amount: 51 },
-  { label: "माताजी का प्रसाद", icon: "🍚", amount: 101 },
-  { label: "माताजी का श्रृंगार", icon: "✨", amount: 251 },
+  { label: "माताजी की आरती", icon: "🪔", amount: 21 },
+  { label: "श्रद्धा अर्पण", icon: "💐", amount: 51 },
+  { label: "मंगल अर्पण", icon: "🍚", amount: 101 },
+  { label: "विशेष समर्पण", icon: "✨", amount: 251 },
 ]
 
-const QUICK_AMOUNTS = [11, 51, 101, 251, 501, 1100]
+const QUICK_AMOUNTS = [21, 51, 101, 251, 501, 1100]
 
 type Step = "options" | "form" | "paying" | "success" | "failed"
 
