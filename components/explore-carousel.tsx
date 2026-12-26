@@ -1,117 +1,114 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, Children } from "react"
+import { useCallback, useEffect, useRef, useState, Children, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 export default function ExploreCarousel({ children, label }: { children: ReactNode; label: string }) {
-  const items = Children.toArray(children)
-  const count = items.length
+  const track = useRef<HTMLUListElement>(null)
+  const count = Children.count(children)
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
   const timer = useRef<ReturnType<typeof setInterval>>()
-  const touchStart = useRef(0)
+  const isScrolling = useRef(false)
 
-  const go = useCallback((idx: number) => setActive(((idx % count) + count) % count), [count])
+  const scrollToIdx = useCallback((idx: number) => {
+    const el = track.current
+    if (!el) return
+    const wrapped = ((idx % count) + count) % count
+    setActive(wrapped)
+    isScrolling.current = true
+    const child = el.children[wrapped] as HTMLElement | undefined
+    if (child) {
+      const offset = child.offsetLeft - el.offsetWidth / 2 + child.offsetWidth / 2
+      el.scrollTo({ left: offset, behavior: "smooth" })
+      setTimeout(() => { isScrolling.current = false }, 600)
+    }
+  }, [count])
 
   useEffect(() => {
     if (paused) return
-    timer.current = setInterval(() => setActive((p) => (p + 1) % count), 4000)
+    timer.current = setInterval(() => scrollToIdx(active + 1), 4000)
     return () => clearInterval(timer.current)
-  }, [paused, count])
+  }, [paused, active, scrollToIdx])
 
   const pause = () => setPaused(true)
   const resume = () => setPaused(false)
-  const delayedResume = () => { pause(); setTimeout(resume, 5000) }
+  const delayResume = () => { pause(); setTimeout(resume, 6000) }
 
-  const offset = (i: number) => {
-    let d = i - active
-    if (d > count / 2) d -= count
-    if (d < -count / 2) d += count
-    return d
+  const handleScroll = () => {
+    if (isScrolling.current) return
+    const el = track.current
+    if (!el) return
+    const center = el.scrollLeft + el.offsetWidth / 2
+    let closest = 0
+    let minDist = Infinity
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i] as HTMLElement
+      const childCenter = child.offsetLeft + child.offsetWidth / 2
+      const dist = Math.abs(center - childCenter)
+      if (dist < minDist) { minDist = dist; closest = i }
+    }
+    setActive(closest)
   }
 
-  const handleTouchStart = (e: React.TouchEvent) => { touchStart.current = e.touches[0].clientX; pause() }
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const dx = e.changedTouches[0].clientX - touchStart.current
-    if (Math.abs(dx) > 50) go(active + (dx < 0 ? 1 : -1))
-    setTimeout(resume, 3000)
-  }
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    const items = el.querySelectorAll(".card-slide")
+    items.forEach((item, i) => {
+      const li = item as HTMLElement
+      if (i === active) {
+        li.style.transform = "scale(1)"
+        li.style.opacity = "1"
+      } else {
+        li.style.transform = "scale(0.92)"
+        li.style.opacity = "0.55"
+      }
+    })
+  }, [active])
 
   const arrow =
-    "absolute top-1/2 z-20 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#8F0000] shadow-lg backdrop-blur-sm border border-[#C8941A]/30 transition hover:bg-white hover:scale-110 active:scale-95 sm:h-11 sm:w-11"
+    "absolute top-1/2 z-20 -translate-y-1/2 hidden sm:flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#8F0000] shadow-md border border-[#C8941A]/40 transition hover:bg-[#FFF4E6] hover:shadow-lg hover:scale-105 active:scale-95"
 
   return (
-    <div
-      className="relative select-none"
-      onMouseEnter={pause}
-      onMouseLeave={resume}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
-      <div className="relative mx-auto h-[320px] sm:h-[360px] md:h-[380px] overflow-hidden" aria-label={label}>
-        {items.map((child, i) => {
-          const d = offset(i)
-          const isCenter = d === 0
-          const isAdj = Math.abs(d) === 1
-          const isVisible = Math.abs(d) <= 2
-
-          if (!isVisible) return null
-
-          const scale = isCenter ? 1 : isAdj ? 0.82 : 0.65
-          const opacity = isCenter ? 1 : isAdj ? 0.55 : 0.25
-          const z = isCenter ? 10 : isAdj ? 5 : 1
-          const blur = isCenter ? 0 : isAdj ? 1.5 : 4
-
-          return (
-            <div
-              key={i}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${i + 1} of ${count}`}
-              className="absolute left-1/2 top-1/2 w-[65%] max-w-[280px] sm:w-[240px] md:w-[270px] lg:w-[280px] transition-all duration-700 ease-[cubic-bezier(0.25,0.1,0.25,1)]"
-              style={{
-                transform: `translate(calc(-50% + ${d * 55}%), -50%) scale(${scale})`,
-                opacity,
-                zIndex: z,
-                filter: `blur(${blur}px)`,
-                pointerEvents: isCenter ? "auto" : "none",
-              }}
-              onClick={() => !isCenter && go(i)}
-            >
-              {child}
-            </div>
-          )
-        })}
-      </div>
+    <div className="relative" onMouseEnter={pause} onMouseLeave={resume}>
+      <ul
+        ref={track}
+        onScroll={handleScroll}
+        aria-label={label}
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-4 pt-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] sm:mx-0 sm:gap-5 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </ul>
 
       <button
         type="button"
-        onClick={() => { go(active - 1); delayedResume() }}
+        onClick={() => { scrollToIdx(active - 1); delayResume() }}
         aria-label="पीछे"
-        className={`${arrow} left-1 sm:left-2 lg:-left-4`}
+        className={`${arrow} -left-3 lg:-left-5`}
       >
         <ChevronLeft size={22} />
       </button>
       <button
         type="button"
-        onClick={() => { go(active + 1); delayedResume() }}
+        onClick={() => { scrollToIdx(active + 1); delayResume() }}
         aria-label="आगे"
-        className={`${arrow} right-1 sm:right-2 lg:-right-4`}
+        className={`${arrow} -right-3 lg:-right-5`}
       >
         <ChevronRight size={22} />
       </button>
 
-      <div className="mt-4 flex justify-center gap-2" role="tablist" aria-label="Slide controls">
-        {items.map((_, i) => (
+      <div className="mt-2 flex justify-center gap-2" role="tablist" aria-label="Slide controls">
+        {Array.from({ length: count }, (_, i) => (
           <button
             key={i}
             role="tab"
             aria-selected={i === active}
             aria-label={`Slide ${i + 1}`}
-            onClick={() => { go(i); delayedResume() }}
+            onClick={() => { scrollToIdx(i); delayResume() }}
             className={`h-2 rounded-full transition-all duration-500 ${
               i === active
-                ? "w-7 bg-gradient-to-r from-[#B30000] to-[#FF6B00]"
+                ? "w-6 bg-gradient-to-r from-[#B30000] to-[#FF6B00]"
                 : "w-2 bg-[#C8941A]/40 hover:bg-[#C8941A]/70"
             }`}
           />
