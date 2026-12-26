@@ -130,26 +130,6 @@ export default async function DonationPage() {
                     </dl>
                   )}
 
-                  {(a.upiId || a.qrImage) && (
-                    <div className="mt-5 rounded-xl border border-[#C8941A]/40 bg-[#FFF4E6] p-4 text-center">
-                      <p className="mb-3 flex items-center justify-center gap-2 font-display text-[#8F0000]">
-                        <Smartphone size={18} />
-                        UPI से दान करें
-                      </p>
-                      {a.qrImage && (
-                        <div className="relative mx-auto mb-3 h-44 w-44 overflow-hidden rounded-xl border-2 border-[#E0A100] bg-white">
-                          <CmsImage src={a.qrImage} alt={`${a.title || "दान"} QR कोड`} sizes="176px" className="object-contain p-1" />
-                        </div>
-                      )}
-                      {a.upiId && (
-                        <div className="flex items-center justify-center gap-2">
-                          <span className="break-all font-semibold text-[#6B0000]">{a.upiId}</span>
-                          <CopyButton value={a.upiId} label="UPI ID" />
-                        </div>
-                      )}
-                      {a.upiId && <UpiPay upiId={a.upiId} name={a.accountName || DEFAULT_UPI_NAME} className="mt-3" />}
-                    </div>
-                  )}
                 </div>
               </section>
             ))}
